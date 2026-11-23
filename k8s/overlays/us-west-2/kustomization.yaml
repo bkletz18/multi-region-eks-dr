@@ -1,12 +1,16 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+namespace: workorders   # the base's namespace only covers base files; this covers public.yaml
 resources:
 - ../../base
+- public.yaml   # NLB + allow-public (regional only; local stays locked down)
 configMapGenerator:
 - name: app-config
   behavior: merge
   literals:
   - REGION=us-west-2
+  - TABLE_NAME=workorders
+  - AWS_REGION=us-west-2   # boto3 talks to this region's copy of the global table
 replicas:
 - name: api
   count: 3
@@ -14,4 +18,4 @@ images:
 - name: workorders
   # the replicated copy in us-west-2, so DR doesn't depend on us-east-1
   newName: ACCOUNT_ID.dkr.ecr.us-west-2.amazonaws.com/workorders
-  newTag: "1.1"
+  newTag: "2.0"
