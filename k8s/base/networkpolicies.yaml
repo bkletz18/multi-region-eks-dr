@@ -8,7 +8,7 @@ spec:
   policyTypes:
   - Ingress
 ---
-# Allow frontend pods to reach the api on its container port
+# Allow rule for a future in-cluster web frontend (pods labeled role=frontend)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -24,26 +24,6 @@ spec:
     - podSelector:
         matchLabels:
           role: frontend
-    ports:
-    - protocol: TCP
-      port: 8000
----
-# Allow the Envoy gateway proxies to reach the api
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: allow-gateway
-spec:
-  podSelector:
-    matchLabels:
-      app: api
-  policyTypes:
-  - Ingress
-  ingress:
-  - from:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: envoy-gateway-system
     ports:
     - protocol: TCP
       port: 8000
@@ -72,3 +52,29 @@ spec:
       port: 53
     - protocol: TCP
       port: 53
+---
+# The api may also reach AWS: credentials from Pod Identity, then DynamoDB over HTTPS
+# (policies add up, so api-egress above still allows DNS)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-egress-aws
+spec:
+  podSelector:
+    matchLabels:
+      app: api
+  policyTypes:
+  - Egress
+  egress:
+  - to:                         # the Pod Identity agent on the node
+    - ipBlock:
+        cidr: 169.254.170.23/32
+    ports:
+    - protocol: TCP
+      port: 80
+  - to:                         # AWS APIs (DynamoDB) over HTTPS
+    - ipBlock:
+        cidr: 0.0.0.0/0
+    ports:
+    - protocol: TCP
+      port: 443

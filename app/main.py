@@ -4,10 +4,17 @@ import os
 import time
 import uuid
 
+import boto3
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
-DATA_FILE = os.getenv("DATA_FILE")  # unset = in-memory only (old behavior)
+# Cloud: TABLE_NAME set -> DynamoDB global table (AWS_REGION picks the local copy)
+TABLE_NAME = os.getenv("TABLE_NAME")
+table = boto3.resource("dynamodb").Table(TABLE_NAME) if TABLE_NAME else None
+
+# Local (kind): no TABLE_NAME -> memory, persisted to a JSON file on a PVC so the
+# app runs without AWS. Single-writer only: each replica would overwrite the file.
+DATA_FILE = os.getenv("DATA_FILE")  # unset = in-memory only
 
 
 def load_orders():
@@ -25,7 +32,7 @@ def save_orders():
 
 app = FastAPI()
 START = time.time()
-ORDERS = load_orders()  # file on a PVC for now; DynamoDB arrives with multi-region DR
+ORDERS = load_orders()  # local mode only; unused when TABLE_NAME is set
 
 
 class WorkOrder(BaseModel):
@@ -60,14 +67,20 @@ def create_order(order: WorkOrder, x_api_key: str = Header(default="")):
     if x_api_key != os.getenv("API_KEY"):
         raise HTTPException(401, "invalid API key")
     order_id = str(uuid.uuid4())[:8]
-    ORDERS[order_id] = order.model_dump()
-    save_orders()
-    return {"id": order_id, **ORDERS[order_id]}
+    item = {"id": order_id, **order.model_dump(), "created_in": os.getenv("REGION", "local")}
+    if table:
+        table.put_item(Item=item)    # cloud: the global table
+    else:
+        ORDERS[order_id] = item      # local: memory, plus the JSON file
+        save_orders()
+    return item
 
 
 @app.get("/orders")
 def list_orders():
-    return ORDERS
+    if table:
+        return table.scan()["Items"]
+    return list(ORDERS.values())
 
 
 @app.get("/burn")  # burns CPU for half a second, to test autoscaling
