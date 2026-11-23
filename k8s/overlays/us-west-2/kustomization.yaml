@@ -10,3 +10,8 @@ configMapGenerator:
 replicas:
 - name: api
   count: 3
+images:
+- name: workorders
+  # the replicated copy in us-west-2, so DR doesn't depend on us-east-1
+  newName: ACCOUNT_ID.dkr.ecr.us-west-2.amazonaws.com/workorders
+  newTag: "1.1"

@@ -1,0 +1,18 @@
+# Adds the persistent disk back for the local cluster only
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: workorders   # the base puts everything in workorders; the patch must match
+spec:
+  template:
+    spec:
+      volumes:
+      - name: orders
+        persistentVolumeClaim:
+          claimName: orders-data
+      containers:
+      - name: workorders          # must match the container name in the base
+        volumeMounts:
+        - name: orders
+          mountPath: /data

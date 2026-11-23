@@ -1,2 +1,7 @@
 *.bundle
 .env
+backend.hcl
+*.auto.tfvars
+.terraform/
+*.tfstate*
+k8s/base/secrets.env

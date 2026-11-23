@@ -10,3 +10,7 @@ configMapGenerator:
 replicas:
 - name: api
   count: 3
+images:
+- name: workorders
+  newName: ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/workorders
+  newTag: "1.1"

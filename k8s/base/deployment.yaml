@@ -22,19 +22,12 @@ spec:
     spec:
       serviceAccountName: workorders-api
       automountServiceAccountToken: false   # the app never calls the K8s API
-      volumes:
-      - name: orders
-        persistentVolumeClaim:
-          claimName: orders-data
       containers:
       - name: workorders
         image: workorders:1.1
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8000
-        volumeMounts:
-        - name: orders
-          mountPath: /data
         envFrom:
         - configMapRef:
             name: app-config
