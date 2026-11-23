@@ -32,12 +32,12 @@ resource "aws_eks_cluster" "this" {
     subnet_ids              = var.subnet_ids
     endpoint_public_access  = true
     endpoint_private_access = true
-    public_access_cidrs     = var.admin_cidrs # API reachable only from your IP
+    public_access_cidrs     = var.admin_cidrs # public API limited to the admin's IP; nodes use the private endpoint
   }
 
   access_config {
     authentication_mode                         = "API"
-    bootstrap_cluster_creator_admin_permissions = true # you get cluster-admin
+    bootstrap_cluster_creator_admin_permissions = true # the identity running apply gets an admin access entry, so kubectl works right away
   }
 
   depends_on = [aws_iam_role_policy_attachment.cluster]
@@ -91,7 +91,7 @@ resource "aws_eks_node_group" "default" {
 resource "aws_eks_addon" "vpc_cni" {
   cluster_name = aws_eks_cluster.this.name
   addon_name   = "vpc-cni"
-  # Turn on NetworkPolicy enforcement, so your policies from Lesson 3 work here too
+  # Without this, the VPC CNI accepts NetworkPolicy objects but doesn't enforce them
   configuration_values = jsonencode({ enableNetworkPolicy = "true" })
 }
 
@@ -108,5 +108,5 @@ resource "aws_eks_addon" "coredns" {
 
 resource "aws_eks_addon" "pod_identity" {
   cluster_name = aws_eks_cluster.this.name
-  addon_name   = "eks-pod-identity-agent" # lets pods use IAM roles (Lesson 7)
+  addon_name   = "eks-pod-identity-agent" # serves per-ServiceAccount IAM credentials at 169.254.170.23
 }

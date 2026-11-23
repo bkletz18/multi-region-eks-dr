@@ -1,7 +1,29 @@
-*.bundle
+# Secrets and personal values
 .env
+*.env
+secrets.env
+**/secrets.env
 backend.hcl
 *.auto.tfvars
+*.tfvars
+kubeconfig*
+*.pem
+*.key
+
+# Terraform working files and state
 .terraform/
 *.tfstate*
-k8s/base/secrets.env
+*.tfplan
+crash.log
+
+# Archives and bundles
+*.zip
+*.bundle
+
+# Python and editor clutter
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.idea/
+.DS_Store
