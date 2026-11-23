@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: shared
+  namespace: workorders
+spec:
+  volumes:
+  - name: scratch
+    emptyDir: {}
+  containers:
+  - name: writer
+    image: busybox:1.36
+    command: ["sh", "-c", "while true; do date >> /data/log.txt; sleep 5; done"]
+    volumeMounts:
+    - name: scratch
+      mountPath: /data
+  - name: reader
+    image: busybox:1.36
+    command: ["sh", "-c", "tail -f /logs/log.txt"]
+    volumeMounts:
+    - name: scratch
+      mountPath: /logs
