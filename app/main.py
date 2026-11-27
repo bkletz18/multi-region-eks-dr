@@ -5,8 +5,12 @@ import time
 import uuid
 
 import boto3
+from prometheus_client import Counter
+from prometheus_fastapi_instrumentator import Instrumentator
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
+from prometheus_client import Counter
+from prometheus_fastapi_instrumentator import Instrumentator
 
 # Cloud: TABLE_NAME set -> DynamoDB global table (AWS_REGION picks the local copy)
 TABLE_NAME = os.getenv("TABLE_NAME")
@@ -31,6 +35,12 @@ def save_orders():
 
 
 app = FastAPI()
+
+# Exposes /metrics: request counts and latency per endpoint, plus process stats
+Instrumentator().instrument(app).expose(app)
+
+# A business metric: work orders created, by region
+ORDERS_CREATED = Counter("workorders_created_total", "Work orders created", ["region"])
 START = time.time()
 ORDERS = load_orders()  # local mode only; unused when TABLE_NAME is set
 
@@ -73,6 +83,7 @@ def create_order(order: WorkOrder, x_api_key: str = Header(default="")):
     else:
         ORDERS[order_id] = item      # local: memory, plus the JSON file
         save_orders()
+    ORDERS_CREATED.labels(region=os.getenv("REGION", "local")).inc()
     return item
 
 

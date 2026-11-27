@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 WORKDIR /app
-RUN pip install --no-cache-dir fastapi uvicorn boto3
+RUN pip install --no-cache-dir fastapi uvicorn boto3 prometheus-fastapi-instrumentator
 COPY main.py .
 USER 1000
 EXPOSE 8000
