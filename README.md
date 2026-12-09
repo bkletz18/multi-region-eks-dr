@@ -194,7 +194,12 @@ kubectl apply -k k8s/overlays/us-east-1 --context east
 kubectl apply -k k8s/overlays/us-west-2 --context west
 ```
 
-If you use a different AWS account, update the `images:` entries in both regional overlays.
+Before the two `kubectl apply` lines, put your AWS account ID into both regional overlays:
+
+```bash
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+sed -i "s/ACCOUNT_ID/$ACCOUNT_ID/" k8s/overlays/*/kustomization.yaml
+```
 
 **4. Add DNS failover.** Copy the load balancer names into `personal.auto.tfvars`, then apply the rest:
 
